@@ -312,7 +312,13 @@ namespace MatchZy
             //     return HookResult.Continue;
             // });
 
-            RegisterListener<Listeners.OnMapStart>(mapName => { 
+            RegisterListener<Listeners.OnMapStart>(mapName => {
+                // Log every OnMapStart event with state + stack trace so we can
+                // identify spurious firings (e.g. engine internal session cycles,
+                // CSS Hook_StartupServer second-fires, etc.) — the original
+                // root cause behind the 2026-05-16 tournament-server abort.
+                Log($"[OnMapStart] received: map={mapName} isMatchLive={isMatchLive} isMatchSetup={isMatchSetup} matchStarted={matchStarted} isWarmup={isWarmup} isPractice={isPractice}");
+                Log($"[OnMapStart] STACK:\n{Environment.StackTrace}");
                 AddTimer(1.0f, () => {
                     if (!isMatchSetup)
                     {

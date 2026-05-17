@@ -1750,6 +1750,26 @@ namespace MatchZy
 
         private void AutoStart()
         {
+            // Guard: refuse to reset a live match.
+            //
+            // AutoStart() is called from four sites (Load, hot-reload, the
+            // OnPlayerFullConnect first-connect path, and the OnMapStart
+            // listener's 1-second timer). All four assume we're between
+            // matches. If isMatchLive is true and we still get here, an
+            // upstream layer fired the signal incorrectly — completing
+            // AutoStart() would silently abort the live match
+            // (StartWarmup → live.cfg loses → score and round state gone).
+            //
+            // We log the call site as a stack trace so the actual trigger
+            // can be identified in production. See FAIL_MISMATCH.md in the
+            // 2hours.gg repo for the original tournament-server incident
+            // (2026-05-16) that motivated this guard.
+            if (isMatchLive)
+            {
+                Log($"[AutoStart] BLOCKED: match is live, refusing to reset. autoStartMode={autoStartMode} isMatchSetup={isMatchSetup} matchStarted={matchStarted} isWarmup={isWarmup} isPractice={isPractice}");
+                Log($"[AutoStart] BLOCKED STACK:\n{Environment.StackTrace}");
+                return;
+            }
             Log($"[AutoStart] autoStartMode: {autoStartMode}");
             if (autoStartMode == 0)
             {
